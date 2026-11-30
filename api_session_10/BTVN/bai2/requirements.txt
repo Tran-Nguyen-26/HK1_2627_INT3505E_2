@@ -1,0 +1,7 @@
+flask>=3.0
+flask-talisman>=1.1
+flask-limiter[redis]>=3.5
+pyjwt>=2.8
+pydantic>=2.7
+cryptography>=42   # ssl_context="adhoc" khi chạy HTTPS local
+pytest>=8
