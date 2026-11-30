@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: books-api
+    folder: BTVN10
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

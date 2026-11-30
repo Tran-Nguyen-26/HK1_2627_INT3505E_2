@@ -1,0 +1,40 @@
+# 1 alert rule (Grafana-managed), gắn vào panel "E · Errors" của dashboard Books API · RED
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: books-api-red
+    folder: BTVN10
+    interval: 10s
+    rules:
+      - uid: books-api-error-rate
+        title: Books API error rate > 5%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 * (sum(rate(flask_http_request_total{job="books-api",status=~"5.."}[1m])) or vector(0))
+                / sum(rate(flask_http_request_total{job="books-api"}[1m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          service: books-api
+        annotations:
+          summary: Tỉ lệ 5xx của Books API vượt 5%
+          description: 'Error rate hiện tại = {{ printf "%.2f" $values.A.Value }}% (ngưỡng 5%, liên tục 1 phút).'
+          __dashboardUid__: books-api-red
+          __panelId__: "2"
