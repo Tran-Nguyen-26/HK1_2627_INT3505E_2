@@ -1,0 +1,57 @@
+# Chạy: cp .env.example .env  (sửa token/password)  ->  docker compose up -d --build
+#   API        http://localhost:8000/orders   (POST)
+#   Prometheus http://localhost:9090          (Targets, Alerts, Graph)
+#   Grafana    http://localhost:3000          (dashboard "flask-api · RED")
+services:
+  app:
+    build: .
+    environment:
+      METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      REDIS_URL: redis://redis:6379/0
+      ERROR_RATE: ${ERROR_RATE:-0.02}
+      SLOW_RATE: ${SLOW_RATE:-0.03}
+    secrets: [metrics_token]
+    ports: ["8000:8000"]
+    depends_on: [redis]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  redis:
+    image: redis:7
+
+  redis-exp:                      # USE metrics cho resource Redis
+    image: oliver006/redis_exporter:latest
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on: [redis]
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules:/etc/prometheus/rules:ro
+      - prom-data:/prometheus
+    secrets: [metrics_token]
+    ports: ["9090:9090"]
+    depends_on: [app, redis-exp]
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?đặt GRAFANA_ADMIN_PASSWORD trong .env}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN    # lấy từ .env, mount thành /run/secrets/metrics_token
+
+volumes:
+  prom-data:
