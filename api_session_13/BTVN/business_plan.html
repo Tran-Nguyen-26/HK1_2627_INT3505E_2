@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Business plan - DiaChi34 API</title>
+<style>
+@page { size: A4; margin: 17mm 17mm 18mm; @bottom-center { content: counter(page); font-size: 9pt; } }
+body { font: 11pt/1.45 "Noto Serif", "DejaVu Serif", serif; color: #111; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 2mm; }
+h2 { font-size: 13.5pt; border-bottom: 1.5px solid #333; padding-bottom: 1mm; margin: 6mm 0 3mm; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 4mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; text-align: justify; }
+ul { margin: 0 0 3mm; padding-left: 6mm; } li { margin-bottom: 1mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 3.5mm; font-size: 9.8pt; break-inside: avoid; }
+th, td { border: 1px solid #999; padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+th { background: #eee; }
+.sub { color: #444; font-size: 10pt; }
+.refs { font-size: 8.8pt; line-height: 1.35; } .refs li { overflow-wrap: anywhere; }
+</style></head><body>
+
+<h1>DiaChi34: API chuyển đổi địa chỉ sau sáp nhập tỉnh, thành</h1>
+<p class="sub">Bài tập về nhà buổi 13, môn INT3505E · Deliverable 1: Business plan · Tháng 12/2026<br>Số trong ngoặc vuông là nguồn ở cuối tài liệu. Con số ghi “giả định” hoặc “mục tiêu” là do người viết đặt ra, không phải số liệu đo được.</p>
+
+<h2>1. Vấn đề và persona</h2>
+<h3>1.1. Bối cảnh</h3>
+<p>Từ ngày 01/07/2025, Việt Nam vận hành 34 đơn vị hành chính cấp tỉnh theo Nghị quyết 202/2025/QH15: 23 đơn vị hình thành sau sáp nhập và 11 đơn vị giữ nguyên, thay cho 63 tỉnh, thành trước đó [2]. Cùng đợt này, số đơn vị cấp xã giảm từ 10.035 xuống 3.321, tức giảm 66,91% [1]. Địa chỉ đã lưu trong cơ sở dữ liệu khách hàng, đơn hàng và hoá đơn vì vậy chứa tên đơn vị không còn hiệu lực.</p>
+<h3>1.2. Ba bằng chứng về nỗi đau</h3>
+<table>
+<tr><th>Bằng chứng</th><th>Số liệu</th><th>Ý nghĩa với phần mềm</th></tr>
+<tr><td>Quy mô thay đổi [1][2]</td><td>63 → 34 cấp tỉnh; 10.035 → 3.321 cấp xã</td><td>Không thể sửa tay với dữ liệu lớn; cần bảng ánh xạ và công cụ tự động.</td></tr>
+<tr><td>Sàn TMĐT cập nhật chậm [3]</td><td>Shopee bắt đầu đồng bộ địa chỉ từ 11/03/2026, hơn 8 tháng sau ngày 01/07/2025</td><td>Dữ liệu cũ và mới cùng tồn tại trong thời gian dài.</td></tr>
+<tr><td>Số người bán bị ảnh hưởng tiềm tàng [5]</td><td>601.780 shop phát sinh đơn trên 4 sàn trong năm 2025; doanh số 429,7 nghìn tỷ đồng</td><td>Mỗi đơn hàng đều cần địa chỉ giao. Đây là quy mô thị trường rộng, <b>không</b> phải số shop đang gặp lỗi địa chỉ.</td></tr>
+</table>
+<h3>1.3. Persona chính</h3>
+<p><b>Minh, lập trình viên backend</b> tại một công ty bán hàng đa kênh khoảng 20 người (persona giả định, chưa phỏng vấn người dùng thật). Minh giữ cơ sở dữ liệu địa chỉ khách hàng nhiều năm, nhận đơn từ website, sàn và nhập tay. Việc Minh cần: chuyển dữ liệu cũ sang địa bàn mới, chuẩn hoá địa chỉ mới phát sinh mà khách vẫn gõ theo tên cũ, và giải trình được vì sao một địa chỉ bị đổi.</p>
+<p><b>Persona phụ:</b> kế toán phụ trách hoá đơn. Doanh nghiệp không bắt buộc đăng ký đổi địa chỉ do sáp nhập, nhưng có đơn vị chỉ cập nhật trụ sở chính mà quên chi nhánh, khiến hoá đơn chi nhánh vẫn mang địa chỉ cũ [4].</p>
+<h3>1.4. Giải pháp hiện tại và điểm yếu</h3>
+<table>
+<tr><th>Cách làm</th><th>Giá và giới hạn công bố</th><th>Còn thiếu gì với persona (đánh giá của người viết)</th></tr>
+<tr><td>Tra từng địa chỉ bằng tay (cổng tra cứu, VNeID) [3]</td><td>Không mất phí</td><td>Không tự động hoá được.</td></tr>
+<tr><td>diachi.io [6]</td><td>200.000đ/năm cho gói API; theo lượt: địa chỉ đơn giản miễn phí, có số nhà 15đ, mơ hồ 150đ; tối đa 1.000 địa chỉ/lần gọi</td><td>Đăng ký khoá qua Telegram, chưa tự phục vụ trên web.</td></tr>
+<tr><td>Dorabot (mã mở, CC BY 4.0) [7]</td><td>Tra đơn lẻ miễn phí; đổi hàng loạt 20/ngày không khoá, 100/ngày với khoá miễn phí</td><td>Hạn mức thấp cho dữ liệu doanh nghiệp.</td></tr>
+<tr><td>VietMap [8]</td><td>60.000 transaction miễn phí cho tài khoản mới; sau đó từ 50đ/transaction</td><td>Là nền tảng bản đồ rộng; giá công bố tính cho các API như geocoding, không riêng chuyển đổi địa chỉ.</td></tr>
+</table>
+<p>Kết luận thẳng: thị trường <b>đã có đối thủ</b>, trong đó có lựa chọn miễn phí. DiaChi34 không thể cạnh tranh chỉ bằng việc “có API chuyển đổi”. Điểm khác biệt đề xuất: (1) đăng ký tự phục vụ và có SDK; (2) mỗi lần chuyển đổi có mã tra cứu lại để đối soát; (3) đánh dấu rõ trường hợp mơ hồ thay vì đoán.</p>
+
+<h2>2. Sản phẩm và phạm vi</h2>
+<table>
+<tr><th>Endpoint</th><th>Chức năng</th></tr>
+<tr><td>POST /api/v1/conversions</td><td>Chuyển một địa chỉ, lưu kết quả và trả về mã</td></tr>
+<tr><td>GET /api/v1/conversions</td><td>Danh sách kết quả của chính khách hàng, có phân trang</td></tr>
+<tr><td>GET /api/v1/conversions/{id}</td><td>Xem lại một kết quả</td></tr>
+<tr><td>GET /api/v1/provinces</td><td>34 tỉnh, thành mới và các đơn vị cũ được gộp</td></tr>
+</table>
+<p><b>Giới hạn của MVP hiện tại:</b> chỉ chuyển đổi <b>cấp tỉnh</b>, chưa chuyển cấp xã; yêu cầu tên tỉnh nằm ở đoạn cuối địa chỉ; chưa có hạn mức theo tháng và thanh toán. Chuyển đổi cấp tỉnh chưa đủ để bán. Cấp xã là việc bắt buộc của phiên bản 1 (mục tiêu hoàn thành trong 2 tháng đầu), vì một xã cũ có thể bị tách vào nhiều xã mới [3][4].</p>
+
+<h2>3. Business model: Freemium</h2>
+<h3>3.1. Lý do chọn</h3>
+<ul>
+<li>API là sản phẩm duy nhất, nên mô hình Free hoặc Indirect không có nguồn thu nào để bù chi phí.</li>
+<li>Dữ liệu gốc là văn bản công khai [2], không hiếm; theo ma trận chọn mô hình của môn học, trường hợp này nên dùng Freemium hoặc Tiered [11].</li>
+<li>Đối thủ đã có mức miễn phí [6][7][8]; không có bậc miễn phí thì khó được dùng thử.</li>
+<li>Không chọn Pay-per-call làm chính: khách SME cần biết trước chi phí hàng tháng. Không chọn Outcome-based: khó thống nhất thế nào là một kết quả “đúng” khi địa chỉ mơ hồ.</li>
+</ul>
+<h3>3.2. Bảng giá khởi điểm (đề xuất, chưa kiểm chứng với khách hàng)</h3>
+<table>
+<tr><th></th><th>Free</th><th>Pro</th><th>Business</th></tr>
+<tr><td>Giá/tháng</td><td>0đ</td><td>199.000đ</td><td>990.000đ</td></tr>
+<tr><td>Số chuyển đổi/tháng</td><td>1.000</td><td>50.000</td><td>500.000</td></tr>
+<tr><td>Đơn giá quy đổi khi dùng hết</td><td>0đ</td><td>khoảng 4đ</td><td>khoảng 2đ</td></tr>
+<tr><td>Rate limit</td><td>30/phút</td><td>300/phút</td><td>1.200/phút</td></tr>
+<tr><td>Hỗ trợ</td><td>Tài liệu</td><td>Email trong 24 giờ</td><td>Ưu tiên, SLA 99,9%</td></tr>
+</table>
+<p>Đơn giá Pro thấp hơn mức 15đ cho địa chỉ có số nhà của diachi.io [6], nhưng cao hơn mức miễn phí của họ cho địa chỉ đơn giản. Vì vậy phí thuê bao phải được biện minh bằng SDK, khả năng đối soát và hỗ trợ.</p>
+<h3>3.3. Mô hình có đủ chi trả hạ tầng không?</h3>
+<p>Giả định: 2 máy AWS Lightsail Linux 2 GB (chạy thật và dự phòng), giá công bố 12 USD/máy/tháng [9]; tỷ giá giả định 26.000đ/USD. Chi phí hạ tầng là 24 USD, khoảng <b>624.000đ/tháng</b>, chưa gồm tên miền, sao lưu, email và phí thanh toán.</p>
+<table>
+<tr><th>Kịch bản</th><th>Chi phí/tháng</th><th>Số khách trả phí để hoà vốn</th></tr>
+<tr><td>Chỉ hạ tầng</td><td>624.000đ</td><td>4 khách Pro</td></tr>
+<tr><td>Thêm 1 người làm toàn thời gian (giả định 20.000.000đ)</td><td>20.624.000đ</td><td>104 khách Pro, hoặc 21 khách Business</td></tr>
+<tr><td>Mục tiêu tháng 6: 10 Pro + 2 Business</td><td>doanh thu 3.970.000đ</td><td>Đủ hạ tầng (khoảng 6 lần), <b>không đủ</b> trả lương</td></tr>
+</table>
+<p>Câu trả lời: mô hình đủ chi trả hạ tầng từ rất sớm, nhưng trong 6 tháng đầu chưa nuôi được một người. Nên vận hành như sản phẩm phụ và chỉ đầu tư thêm nếu đạt mục tiêu ở mục 5.</p>
+
+<h2>4. GTM motion: Product-Led Growth</h2>
+<p><b>Lý do:</b> giá trị mỗi khách thấp (dưới 1 triệu đồng/tháng), người quyết định thường chính là lập trình viên, và giá trị sản phẩm kiểm chứng được ngay bằng một lệnh curl. Theo tiêu chí của môn học, PLG phù hợp khi giá trị hợp đồng dưới 500 USD/tháng và chu kỳ mua dưới 1 tuần [11]. Thuê đội bán hàng với mức giá này không hoàn được chi phí.</p>
+<p><b>Case tham chiếu:</b> VietMap, đơn vị cùng lĩnh vực địa chỉ tại Việt Nam, cho tài khoản mới 60.000 transaction miễn phí, không cần thẻ tín dụng, rồi tính phí theo lượng dùng [8]. Đây là cách làm tự phục vụ đặc trưng của PLG (nhận định của người viết; nguồn không dùng thuật ngữ này).</p>
+<table>
+<tr><th>Giai đoạn</th><th>Hoạt động</th><th>Đầu ra mong đợi</th></tr>
+<tr><td>Tháng 1–2</td><td>Chuyển đổi cấp xã, tài liệu, SDK Python, trang đăng ký lấy khoá</td><td>Lần gọi thành công đầu tiên dưới 5 phút</td></tr>
+<tr><td>Tháng 3–4</td><td>Bài hướng dẫn “làm sạch CSV khách hàng”, công cụ thử miễn phí, đăng trên cộng đồng lập trình viên</td><td>Đăng ký tự nhiên, phản hồi về lỗi ánh xạ</td></tr>
+<tr><td>Tháng 5–6</td><td>Mở gói trả phí, nhắc nâng cấp khi dùng 80% hạn mức</td><td>Khách trả phí đầu tiên</td></tr>
+</table>
+<p>Nếu sau này có khách lớn (sàn, hãng vận chuyển), bổ sung bán hàng trực tiếp ở tầng trên, tức chuyển sang Hybrid.</p>
+
+<h2>5. KPI và North Star</h2>
+<p><b>North Star Metric: số địa chỉ được chuyển đổi thành công mỗi tuần.</b> Chỉ số này đo đúng giá trị khách nhận được; số đăng ký hay số lần gọi (gồm cả lỗi) không đo được điều đó. <b>Mục tiêu tháng 6:</b> 50.000 địa chỉ/tuần.</p>
+<table>
+<tr><th>KPI</th><th>Cách đo</th><th>Mục tiêu 6 tháng</th></tr>
+<tr><td>Activation</td><td>% khoá mới có lần chuyển đổi thành công trong 24 giờ</td><td>≥ 40% trên 200 lập trình viên đăng ký</td></tr>
+<tr><td>Free → trả phí</td><td>Số khách trả phí / số đăng ký</td><td>≥ 6% (12 khách)</td></tr>
+<tr><td>Chất lượng ánh xạ</td><td>% đúng trên bộ 1.000 địa chỉ kiểm thử gán nhãn tay</td><td>≥ 98%</td></tr>
+</table>
+<p>Chỉ số giữ an toàn: tỷ lệ lỗi 5xx dưới 1%, độ trễ p95 dưới 200 ms, churn khách trả phí dưới 5%/tháng [11]. MVP đã đo số lần gọi, số lỗi, độ trễ trung bình, MAU 30 ngày và số chuyển đổi 7 ngày; chưa đo activation, p95 và tỷ lệ trả phí.</p>
+
+<h2>6. Ba rủi ro lớn nhất</h2>
+<table>
+<tr><th>Rủi ro</th><th>Tác động</th><th>Phương án đối phó</th></tr>
+<tr><td><b>Kỹ thuật:</b> ánh xạ sai hoặc mơ hồ, nhất là xã bị tách [3][4]</td><td>Giao sai, hoá đơn sai, mất niềm tin</td><td>Lấy dữ liệu từ văn bản nghị quyết; bộ kiểm thử gán nhãn; trả cờ “cần xác nhận” thay vì đoán; lưu lịch sử để đối soát; đánh phiên bản dữ liệu.</td></tr>
+<tr><td><b>Thị trường:</b> nhu cầu chuyển đổi chỉ xảy ra một lần; đối thủ miễn phí hoặc rẻ [6][7][8]</td><td>Churn cao sau khi khách làm sạch xong dữ liệu; khó thu phí</td><td>Chuyển trọng tâm sang chuẩn hoá liên tục đơn hàng mới; kiểm chứng bằng phỏng vấn ít nhất 10 lập trình viên trước khi xây cấp xã; dừng nếu tháng 6 chưa có 5 khách trả phí.</td></tr>
+<tr><td><b>Pháp lý:</b> địa chỉ gắn với cá nhân là dữ liệu cần bảo vệ theo Luật 91/2025/QH15, hiệu lực từ 01/01/2026 [10]</td><td>Vi phạm nghĩa vụ xử lý dữ liệu cá nhân</td><td>Chỉ nhận chuỗi địa chỉ, không nhận tên hay số điện thoại; không ghi nội dung request vào log analytics; có thời hạn lưu và chức năng xoá; rà soát pháp lý trước khi thu phí. Thời hạn lưu và chức năng xoá chưa có trong MVP.</td></tr>
+</table>
+
+<h2>Nguồn tham chiếu</h2>
+<ol class="refs">
+<li>VnEconomy (05/06/2025). Sau sắp xếp, cả nước có 3.321 đơn vị hành chính cấp xã. https://vneconomy.vn/sau-sap-xep-ca-nuoc-co-3-321-don-vi-hanh-chinh-cap-xa-giam-gan-67-don-vi.htm</li>
+<li>Nghị quyết 202/2025/QH15 (12/06/2025) về sắp xếp đơn vị hành chính cấp tỉnh. https://luatvietnam.vn/hanh-chinh/nghi-quyet-202-2025-qh15-cua-quoc-hoi-ve-viec-sap-xep-don-vi-hanh-chinh-cap-tinh-402728-d1.html</li>
+<li>Địa Chỉ Việt (cập nhật 25/10/2026). Cập nhật địa chỉ giao hàng sau sáp nhập. https://diachiviet.com/cap-nhat-dia-chi-giao-hang-sau-sap-nhap/</li>
+<li>Replus (20/10/2026). Đổi địa chỉ doanh nghiệp sau sáp nhập. https://replus.com.vn/doi-dia-chi-doanh-nghiep-sau-sap-nhap/</li>
+<li>CafeF (02/02/2026), dẫn báo cáo TMĐT 2025 của Metric. https://cafef.vn/thi-truong-tmdt-tang-manh-nhung-khong-phai-ai-cung-de-dang-co-qua-lo-dien-nhom-nha-ban-hang-chi-chiem-hon-2-so-luong-lai-chiem-toi-hon-30-doanh-so-188260202092601636.chn</li>
+<li>diachi.io, trang dịch vụ API (truy cập 14/12/2026). https://diachi.io/api-service</li>
+<li>Dorabot, sap-nhap-2025 (truy cập 14/12/2026). https://github.com/Dorabot-io/sap-nhap-2025</li>
+<li>VietMap, bảng giá Maps API (truy cập 14/12/2026). https://maps.vietmap.vn/web#pricingSection</li>
+<li>AWS, Amazon Lightsail instance bundles (truy cập 14/12/2026). https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html</li>
+<li>Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15. https://thuvienphapluat.vn/van-ban/Bo-may-hanh-chinh/Luat-Bao-ve-du-lieu-ca-nhan-2025-so-91-2025-QH15-625628.aspx</li>
+<li>Slide môn INT3505E, buổi 13: API Productization và Business Model (ĐH Công nghệ, ĐHQGHN).</li>
+</ol>
+</body></html>
